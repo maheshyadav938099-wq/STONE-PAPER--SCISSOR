@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="neon">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stone · Paper · Scissors — Arcade Clash</title>
+
+    <!-- Google Fonts: Outfit (display/headings/numbers) & Poppins (clean body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Poppins:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+    <!-- Atmospheric Background & Effect Layers -->
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="bg-orb bg-orb--primary" aria-hidden="true"></div>
+    <div class="bg-orb bg-orb--secondary" aria-hidden="true"></div>
+    <div class="bg-orb bg-orb--accent" aria-hidden="true"></div>
+    <canvas id="ambient-canvas" class="ambient-canvas" aria-hidden="true"></canvas>
+    <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+    <!-- Reusable Expressive SVG Sprite Library -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="svg-defs" aria-hidden="true">
+        <defs>
+            <!-- Stone (Crystal-Faceted Power Fist/Rock) -->
+            <linearGradient id="g-stone-body" x1="10%" y1="0%" x2="90%" y2="100%">
+                <stop offset="0%" stop-color="#f1f5f9" />
+                <stop offset="32%" stop-color="#94a3b8" />
+                <stop offset="72%" stop-color="#475569" />
+                <stop offset="100%" stop-color="#1e293b" />
+            </linearGradient>
+            <linearGradient id="g-stone-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#818cf8" stop-opacity="0.2" />
+            </linearGradient>
+
+            <!-- Paper (Glowing Origami Energy Shield) -->
+            <linearGradient id="g-paper-body" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="45%" stop-color="#bae6fd" />
+                <stop offset="100%" stop-color="#0ea5e9" />
+            </linearGradient>
+            <linearGradient id="g-paper-fold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#0369a1" />
+                <stop offset="100%" stop-color="#e0f2fe" />
+            </linearGradient>
+
+            <!-- Scissors (Electric Dual Blades) -->
+            <linearGradient id="g-scis-blade" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fdf4ff" />
+                <stop offset="42%" stop-color="#e879f9" />
+                <stop offset="100%" stop-color="#7e22ce" />
+            </linearGradient>
+            <linearGradient id="g-scis-handle" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fb7185" />
+                <stop offset="100%" stop-color="#a855f7" />
+            </linearGradient>
+
+            <!-- Lock / Ready -->
+            <linearGradient id="g-locked" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#34d399" />
+                <stop offset="100%" stop-color="#22d3ee" />
+            </linearGradient>
+            <linearGradient id="g-ready" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#f472b6" />
+            </linearGradient>
+            <linearGradient id="g-trophy" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fef08a" />
+                <stop offset="55%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#d97706" />
+            </linearGradient>
+        </defs>
+
+        <!-- Stone Emblem (Faceted power rock with glowing fissures) -->
+        <symbol id="icon-stone" viewBox="0 0 120 120">
+            <path
+                d="M27 32 L58 12 L94 28 L108 62 L88 99 L48 108 L16 86 L12 52 Z"
+                fill="url(#g-stone-body)"
+                stroke="#e2e8f0"
+                stroke-width="3"
+                stroke-linejoin="round"
+            />
+            <path d="M27 32 L58 12 L71 45 L38 56 Z" fill="#ffffff" fill-opacity="0.34" />
+            <path d="M58 12 L94 28 L71 45 Z" fill="#e2e8f0" fill-opacity="0.2" />
+            <path d="M12 52 L38 56 L48 108 L16 86 Z" fill="#0f172a" fill-opacity="0.36" />
+            <path d="M71 45 L108 62 L88 99 L48 108 L38 56 Z" fill="#0f172a" fill-opacity="0.24" />
+            <!-- Glowing crystal seam -->
+            <path
+                d="M38 56 L71 45 L88 99"
+                fill="none"
+                stroke="url(#g-stone-glow)"
+                stroke-width="3.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            />
+            <path
+                d="M71 45 L94 28"
+                fill="none"
+                stroke="#bae6fd"
+                stroke-opacity="0.65"
+                stroke-width="2"
+                stroke-linecap="round"
+            />
+            <!-- Specular glint -->
+            <path d="M44 25 L54 21 L51 31 Z" fill="#ffffff" fill-opacity="0.72" />
+        </symbol>
+
+        <!-- Paper Emblem (Floating arcade sheet with corner fold & wave accent) -->
+        <symbol id="icon-paper" viewBox="0 0 120 120">
+            <!-- Soft back card for depth -->
+            <rect
+                x="18"
+                y="20"
+                width="68"
+                height="86"
+                rx="10"
+                transform="rotate(-7 52 63)"
+                fill="#0ea5e9"
+                fill-opacity="0.28"
+                stroke="#7dd3fc"
+                stroke-opacity="0.45"
+                stroke-width="2"
+            />
+            <path
+                d="M30 14 L76 14 L98 36 L98 98 C98 103.5 93.5 108 88 108 L36 108 C30.5 108 26 103.5 26 98 L26 24 C26 18.5 27.8 14 30 14 Z"
+                fill="url(#g-paper-body)"
+                stroke="#f0f9ff"
+                stroke-width="3"
+                stroke-linejoin="round"
+            />
+            <path
+                d="M76 14 L76 30 C76 33.3 78.7 36 82 36 L98 36 Z"
+                fill="url(#g-paper-fold)"
+                stroke="#f0f9ff"
+                stroke-width="2"
+                stroke-linejoin="round"
+            />
+            <!-- Stylized lines & crest -->
+            <circle cx="46" cy="34" r="7" fill="#0284c7" fill-opacity="0.45" />
+            <rect x="40" y="52" width="46" height="7" rx="3.5" fill="#0c4a6e" fill-opacity="0.4" />
+            <rect x="40" y="68" width="46" height="7" rx="3.5" fill="#0c4a6e" fill-opacity="0.32" />
+            <rect x="40" y="84" width="30" height="7" rx="3.5" fill="#0284c7" fill-opacity="0.55" />
+        </symbol>
+
+        <!-- Scissors Emblem (Crisp crossed electric blades & glossy rings) -->
+        <symbol id="icon-scissors" viewBox="0 0 120 120">
+            <!-- Blade 1 -->
+            <path
+                d="M27 16 L97 86 C89 90 81 88 74 81 L24 31 C19 26 21 19 27 16 Z"
+                fill="url(#g-scis-blade)"
+                stroke="#fae8ff"
+                stroke-width="2.5"
+                stroke-linejoin="round"
+            />
+            <!-- Blade 2 -->
+            <path
+                d="M93 16 L23 86 C31 90 39 88 46 81 L96 31 C101 26 99 19 93 16 Z"
+                fill="url(#g-scis-blade)"
+                stroke="#fae8ff"
+                stroke-width="2.5"
+                stroke-linejoin="round"
+            />
+            <!-- Shine strips -->
+            <path d="M31 24 L57 50" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M89 24 L63 50" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round" />
+            <!-- Handles -->
+            <circle cx="30" cy="94" r="14.5" fill="#090d1a" stroke="url(#g-scis-handle)" stroke-width="7" />
+            <circle cx="90" cy="94" r="14.5" fill="#090d1a" stroke="url(#g-scis-handle)" stroke-width="7" />
+            <!-- Center pivot -->
+            <circle cx="60" cy="57" r="6.5" fill="#ffffff" stroke="#581c87" stroke-width="3" />
+        </symbol>
+
+        <!-- Mystery / Ready -->
+        <symbol id="icon-ready" viewBox="0 0 120 120">
+            <circle
+                cx="60"
+                cy="60"
+                r="40"
+                fill="rgba(56, 189, 248, 0.08)"
+                stroke="url(#g-ready)"
+                stroke-width="3.5"
+                stroke-dasharray="10 7"
+            />
+            <text
+                x="60"
+                y="75"
+                text-anchor="middle"
+                font-family="Outfit, sans-serif"
+                font-size="48"
+                font-weight="900"
+                fill="url(#g-ready)"
+            >?</text>
+        </symbol>
+
+        <!-- Secret Locked Pick (Friend Mode) -->
+        <symbol id="icon-locked" viewBox="0 0 120 120">
+            <circle
+                cx="60"
+                cy="60"
+                r="44"
+                fill="rgba(16, 185, 129, 0.14)"
+                stroke="url(#g-locked)"
+                stroke-width="4"
+            />
+            <rect x="40" y="54" width="40" height="32" rx="8" fill="url(#g-locked)" />
+            <path
+                d="M47 54 V43 C47 35.8 52.8 30 60 30 C67.2 30 73 35.8 73 43 V54"
+                fill="none"
+                stroke="#a7f3d0"
+                stroke-width="5.5"
+                stroke-linecap="round"
+            />
+            <circle cx="60" cy="69" r="4.5" fill="#06201a" />
+            <rect x="58" y="71" width="4" height="8" rx="2" fill="#06201a" />
+        </symbol>
+
+        <!-- Trophy -->
+        <symbol id="icon-trophy" viewBox="0 0 64 64">
+            <path
+                d="M18 10 H46 V26 C46 34.8 39.7 41 32 41 C24.3 41 18 34.8 18 26 Z"
+                fill="url(#g-trophy)"
+                stroke="#fef08a"
+                stroke-width="2"
+            />
+            <path d="M18 15 H10 C10 25 14 29 18 29" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round" />
+            <path d="M46 15 H54 C54 25 50 29 46 29" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round" />
+            <rect x="28" y="40" width="8" height="10" rx="2" fill="#d97706" />
+            <rect x="20" y="50" width="24" height="7" rx="3.5" fill="url(#g-trophy)" />
+        </symbol>
+
+        <!-- Small UI Icons -->
+        <symbol id="icon-cpu" viewBox="0 0 24 24">
+            <rect x="5" y="5" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2" />
+            <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" />
+            <path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </symbol>
+        <symbol id="icon-friends" viewBox="0 0 24 24">
+            <circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M2.5 19c0-3 2.9-5 6.5-5s6.5 2 6.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <circle cx="17" cy="9" r="2.8" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M16.5 14.2c2.8.3 5 2 5 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </symbol>
+        <symbol id="icon-sound-on" viewBox="0 0 24 24">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </symbol>
+        <symbol id="icon-sound-off" viewBox="0 0 24 24">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+            <line x1="23" y1="9" x2="17" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <line x1="17" y1="9" x2="23" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </symbol>
+        <symbol id="icon-reset" viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M3 3v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+    </svg>
+
+    <div class="app-shell">
+        <!-- Top Bar: Brand + Opponent Toggle + Theme Switch + Utilities -->
+        <header class="topbar glass-card">
+            <div class="brand">
+                <div class="brand-badge" aria-hidden="true">SPS</div>
+                <div class="brand-text">
+                    <h1>Stone · Paper · Scissors</h1>
+                    <p class="brand-sub" id="brand-sub">Arcade Clash Arena</p>
+                </div>
+            </div>
+
+            <!-- Opponent Mode Switcher: Play vs CPU or Play with Friend -->
+            <div class="opponent-switcher" role="tablist" aria-label="Choose Opponent">
+                <button
+                    type="button"
+                    class="opp-btn is-active"
+                    id="opp-cpu-btn"
+                    data-opponent="cpu"
+                    role="tab"
+                    aria-selected="true"
+                >
+                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-cpu"></use></svg>
+                    <span>vs CPU</span>
+                </button>
+                <button
+                    type="button"
+                    class="opp-btn"
+                    id="opp-friend-btn"
+                    data-opponent="friend"
+                    role="tab"
+                    aria-selected="false"
+                >
+                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-friends"></use></svg>
+                    <span>vs Friend</span>
+                </button>
+            </div>
+
+            <!-- Theme & Utility Actions -->
+            <div class="header-actions">
+                <div class="theme-dots" role="group" aria-label="Color theme">
+                    <button type="button" class="theme-dot theme-dot--neon is-active" data-theme="neon" title="Neon Arcade Theme" aria-label="Neon Arcade Theme"></button>
+                    <button type="button" class="theme-dot theme-dot--sunset" data-theme="sunset" title="Solar Sunset Theme" aria-label="Solar Sunset Theme"></button>
+                    <button type="button" class="theme-dot theme-dot--emerald" data-theme="emerald" title="Cyber Emerald Theme" aria-label="Cyber Emerald Theme"></button>
+                </div>
+
+                <button type="button" id="mute-btn" class="icon-btn" aria-label="Toggle Sound" title="Mute / Unmute (M)">
+                    <svg class="ui-icon" id="mute-icon"><use href="#icon-sound-on"></use></svg>
+                </button>
+
+                <button type="button" id="reset-btn" class="action-btn action-btn--subtle" title="Reset current match">
+                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-reset"></use></svg>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Sub-bar: Match Length + Difficulty (CPU) OR Player Names (Friend) -->
+        <section class="subbar glass-card" aria-label="Match Settings">
+            <nav class="mode-switcher" aria-label="Match Length">
+                <button type="button" class="mode-btn" data-mode="best_of_3" aria-pressed="false">Best of 3</button>
+                <button type="button" class="mode-btn" data-mode="best_of_5" aria-pressed="false">Best of 5</button>
+                <button type="button" class="mode-btn" data-mode="endless" aria-pressed="false">Endless</button>
+            </nav>
+
+            <!-- CPU Difficulty Selector -->
+            <div class="cpu-settings" id="cpu-settings">
+                <span class="settings-label">AI Level</span>
+                <div class="diff-switcher" role="group" aria-label="CPU Difficulty">
+                    <button type="button" class="diff-btn" data-difficulty="easy" title="Pure random moves">Casual</button>
+                    <button type="button" class="diff-btn" data-difficulty="normal" title="Reads your favorite move">Tactician</button>
+                    <button type="button" class="diff-btn" data-difficulty="hard" title="Predicts your patterns!">Rival</button>
+                </div>
+            </div>
+
+            <!-- Friend Names Editor (shown in Play with Friend mode) -->
+            <div class="friend-settings" id="friend-settings" hidden>
+                <label class="name-pill name-pill--p1">
+                    <span class="dot"></span>
+                    <input type="text" id="p1-name-input" maxlength="18" value="Player 1" aria-label="Player 1 name" />
+                </label>
+                <span class="friend-vs-mini">VS</span>
+                <label class="name-pill name-pill--p2">
+                    <span class="dot"></span>
+                    <input type="text" id="p2-name-input" maxlength="18" value="Player 2" aria-label="Player 2 name" />
+                </label>
+            </div>
+        </section>
+
+        <!-- Error Toast -->
+        <div id="error-toast" class="error-toast" role="alert" hidden></div>
+
+        <!-- Dynamic Scoreboard Strip -->
+        <section class="scoreboard" id="scoreboard" aria-label="Live Scoreboard">
+            <div class="stat-card glass-card stat-card--left">
+                <span class="stat-label" id="label-left">Player</span>
+                <span class="stat-value" id="score-left">0</span>
+                <div class="win-pips" id="pips-left" aria-hidden="true"></div>
+            </div>
+            <div class="stat-card glass-card stat-card--right">
+                <span class="stat-label" id="label-right">Computer</span>
+                <span class="stat-value" id="score-right">0</span>
+                <div class="win-pips" id="pips-right" aria-hidden="true"></div>
+            </div>
+            <div class="stat-card glass-card stat-card--draws">
+                <span class="stat-label">Draws</span>
+                <span class="stat-value" id="score-draws">0</span>
+                <span class="stat-hint" id="hint-draws">Clashes</span>
+            </div>
+            <div class="stat-card glass-card stat-card--streak">
+                <span class="stat-label" id="label-stat-4">Win Streak</span>
+                <span class="stat-value" id="value-stat-4">0</span>
+                <span class="stat-hint" id="hint-stat-4">Build a run</span>
+            </div>
+            <div class="stat-card glass-card stat-card--high">
+                <span class="stat-label" id="label-stat-5">High Streak</span>
+                <span class="stat-value" id="value-stat-5">0</span>
+                <span class="stat-hint" id="hint-stat-5">All-time</span>
+            </div>
+        </section>
+
+        <!-- Main Arena + Sidebar Grid -->
+        <main class="main-grid">
+            <section class="arena-panel glass-card" id="arena-panel" aria-label="Battle Arena">
+                <!-- Momentum Tug-of-War Header -->
+                <div class="arena-top">
+                    <span class="mode-pill" id="mode-indicator">First to 2 wins</span>
+                    <div class="momentum-wrap" aria-label="Match momentum">
+                        <div class="momentum-track">
+                            <div class="momentum-fill momentum-fill--left" id="momentum-left" style="width: 50%"></div>
+                            <div class="momentum-fill momentum-fill--right" id="momentum-right" style="width: 50%"></div>
+                            <div class="momentum-spark" id="momentum-spark" style="left: 50%"></div>
+                        </div>
+                    </div>
+                    <span class="round-status" id="round-status">Make your move</span>
+                </div>
+
+                <!-- Friend Mode Turn Callout Banner -->
+                <div class="turn-banner" id="turn-banner" hidden>
+                    <span class="turn-dot" id="turn-dot"></span>
+                    <span id="turn-text">Player 1, pick secretly!</span>
+                    <span class="turn-hint">Or press A/S/D &amp; J/K/L together</span>
+                </div>
+
+                <!-- Interactive Battle Stage -->
+                <div class="stage" id="battle-stage">
+                    <!-- Left Fighter -->
+                    <div class="fighter fighter--left" id="fighter-left">
+                        <span class="fighter-tag" id="tag-left">YOU</span>
+                        <div class="pedestal tilt-card" id="pedestal-left">
+                            <div class="pedestal-ring" aria-hidden="true"></div>
+                            <svg class="arena-svg" id="svg-left" aria-label="Left fighter move">
+                                <use href="#icon-ready"></use>
+                            </svg>
+                            <span class="lock-pill" id="lock-left" hidden>LOCKED ✓</span>
+                        </div>
+                        <span class="fighter-choice-name" id="name-left">Ready</span>
+                    </div>
+
+                    <!-- Center VS / Countdown / Impact FX -->
+                    <div class="stage-center">
+                        <div class="impact-ring" id="impact-ring" aria-hidden="true"></div>
+                        <div class="vs-badge" id="vs-badge">VS</div>
+                        <div class="float-callout" id="float-callout" aria-hidden="true"></div>
+                    </div>
+
+                    <!-- Right Fighter -->
+                    <div class="fighter fighter--right" id="fighter-right">
+                        <span class="fighter-tag" id="tag-right">CPU</span>
+                        <div class="pedestal tilt-card" id="pedestal-right">
+                            <div class="pedestal-ring" aria-hidden="true"></div>
+                            <svg class="arena-svg" id="svg-right" aria-label="Right fighter move">
+                                <use href="#icon-ready"></use>
+                            </svg>
+                            <span class="lock-pill" id="lock-right" hidden>LOCKED ✓</span>
+                        </div>
+                        <span class="fighter-choice-name" id="name-right">Waiting</span>
+                    </div>
+                </div>
+
+                <!-- Result Banner -->
+                <div class="result-banner" id="result-banner" aria-live="polite">
+                    <div class="result-title" id="result-title">Choose your weapon!</div>
+                    <div class="result-message" id="result-message">
+                        Tap Stone, Paper, or Scissors — or use keyboard shortcuts.
+                    </div>
+                </div>
+
+                <!-- Match-Over Trophy Card -->
+                <div class="match-over-card" id="match-over-card" hidden>
+                    <svg class="trophy-svg" id="trophy-svg" aria-hidden="true">
+                        <use href="#icon-trophy"></use>
+                    </svg>
+                    <div class="match-over-badge" id="match-over-badge">MATCH COMPLETE</div>
+                    <h2 class="match-over-title" id="match-over-title">Victory!</h2>
+                    <p class="match-over-sub" id="match-over-sub">You conquered the arena.</p>
+                    <div class="match-over-actions">
+                        <button type="button" id="play-again-btn" class="action-btn action-btn--primary">
+                            Play Again
+                        </button>
+                        <button type="button" id="switch-opp-after-btn" class="action-btn action-btn--subtle">
+                            Challenge a Friend
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive Weapon Picker Dock (3D Spotlight Tilt Cards) -->
+                <div class="choices-dock" id="choices-dock" role="group" aria-label="Select your move">
+                    <button
+                        type="button"
+                        class="choice-btn choice-btn--stone tilt-card"
+                        data-choice="stone"
+                        aria-label="Choose Stone"
+                    >
+                        <span class="choice-shine" aria-hidden="true"></span>
+                        <span class="choice-key" data-key-hint="stone">R / 1</span>
+                        <svg class="choice-svg" aria-hidden="true"><use href="#icon-stone"></use></svg>
+                        <span class="choice-name">Stone</span>
+                        <span class="choice-desc">Crushes Scissors</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="choice-btn choice-btn--paper tilt-card"
+                        data-choice="paper"
+                        aria-label="Choose Paper"
+                    >
+                        <span class="choice-shine" aria-hidden="true"></span>
+                        <span class="choice-key" data-key-hint="paper">P / 2</span>
+                        <svg class="choice-svg" aria-hidden="true"><use href="#icon-paper"></use></svg>
+                        <span class="choice-name">Paper</span>
+                        <span class="choice-desc">Covers Stone</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="choice-btn choice-btn--scissors tilt-card"
+                        data-choice="scissors"
+                        aria-label="Choose Scissors"
+                    >
+                        <span class="choice-shine" aria-hidden="true"></span>
+                        <span class="choice-key" data-key-hint="scissors">S / 3</span>
+                        <svg class="choice-svg" aria-hidden="true"><use href="#icon-scissors"></use></svg>
+                        <span class="choice-name">Scissors</span>
+                        <span class="choice-desc">Cuts Paper</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Right Sidebar -->
+            <aside class="sidebar">
+                <section class="history-panel glass-card" aria-label="Recent Rounds">
+                    <div class="panel-header">
+                        <h2 id="history-title">Last 5 Rounds</h2>
+                        <span class="history-count" id="history-count">0 / 5</span>
+                    </div>
+                    <ul class="history-list" id="history-list">
+                        <li class="history-empty">
+                            No rounds yet. Launch your first clash!
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="controls-panel glass-card" aria-label="Controls Guide">
+                    <h2 id="controls-title">Keyboard Shortcuts</h2>
+
+                    <!-- CPU Controls -->
+                    <div class="shortcut-grid" id="shortcuts-cpu">
+                        <div class="shortcut-item">
+                            <div class="key-group"><kbd>R</kbd><kbd>1</kbd></div>
+                            <span>Stone</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <div class="key-group"><kbd>P</kbd><kbd>2</kbd></div>
+                            <span>Paper</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <div class="key-group"><kbd>S</kbd><kbd>3</kbd></div>
+                            <span>Scissors</span>
+                        </div>
+                        <div class="shortcut-item">
+                            <div class="key-group"><kbd>M</kbd></div>
+                            <span>Mute Audio</span>
+                        </div>
+                    </div>
+
+                    <!-- Friend Controls -->
+                    <div class="friend-shortcuts" id="shortcuts-friend" hidden>
+                        <div class="fs-row">
+                            <span class="fs-tag fs-tag--p1" id="fs-p1-label">P1</span>
+                            <div class="fs-keys">
+                                <span><kbd>A</kbd> Stone</span>
+                                <span><kbd>S</kbd> Paper</span>
+                                <span><kbd>D</kbd> Scissors</span>
+                            </div>
+                        </div>
+                        <div class="fs-row">
+                            <span class="fs-tag fs-tag--p2" id="fs-p2-label">P2</span>
+                            <div class="fs-keys">
+                                <span><kbd>J</kbd> Stone</span>
+                                <span><kbd>K</kbd> Paper</span>
+                                <span><kbd>L</kbd> Scissors</span>
+                            </div>
+                        </div>
+                        <p class="fs-note">
+                            Click turns secretly on one mouse/touchscreen, OR press your keys at the same time — picks stay hidden until both lock in!
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Quick Rules Visual Triangle -->
+                <section class="rules-panel glass-card" aria-label="How to Win">
+                    <h2>Battle Triangle</h2>
+                    <div class="rules-strip">
+                        <span class="rule-chip">Stone <em class="rule-verb">beats</em> Scissors</span>
+                        <span class="rule-chip">Paper <em class="rule-verb">beats</em> Stone</span>
+                        <span class="rule-chip">Scissors <em class="rule-verb">beats</em> Paper</span>
+                    </div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Server-synced initial states for both CPU and Friend modes -->
+    <script id="initial-data" type="application/json">
+        {{ {"cpu": initial_cpu_state, "friend": initial_pvp_state} | tojson }}
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
