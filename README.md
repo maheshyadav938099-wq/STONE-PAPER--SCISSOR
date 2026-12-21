@@ -1,4 +1,4 @@
-Stone, Paper, Scissors Arcade
+#Stone, Paper, Scissors Arcade
 
 A web-based Stone, Paper, Scissors game built with Python (Flask), HTML, CSS, and JavaScript. It supports both Vs CPU matches (with selectable difficulty levels and high-streak tracking) and local 2-player Vs Friend duels with persistent sessions.
 
@@ -42,13 +42,13 @@ STONE-PAPER-SCISSOR/
 
 Getting Started
 
-1. Clone the repository
+#1. Clone the repository
 
 git clone https://github.com/maheshyadav938099-wq/STONE-PAPER-SCISSOR.git
 cd STONE-PAPER-SCISSOR
 
 
-2. Create and activate a virtual environment
+#2. Create and activate a virtual environment
 
 Windows (PowerShell):
 
@@ -62,19 +62,19 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 
-3. Install dependencies
+#3. Install dependencies
 
 python -m pip install flask python-dotenv
 
 
-4. Configure environment variables
+#4. Configure environment variables
 
 Create a .env file in the root directory (next to app.py) and add a secret key:
 
 SECRET_KEY=your-secret-key-here
 
 
-5. Run the application
+#5. Run the application
 
 python app.py
 
