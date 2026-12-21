@@ -6,6 +6,8 @@ and Vs Friend (local 2-player duels) with session persistence.
 
 import os
 import random
+from dotenv import load_dotenv
+load_dotenv()
 from typing import Any, Dict, List, Optional, Tuple
 
 from flask import Flask, jsonify, render_template, request, session
@@ -14,9 +16,7 @@ app = Flask(__name__)
 
 # Use an environment variable in production; keep a stable fallback for local dev
 # so session cookies survive debug reloads.
-app.config["SECRET_KEY"] = os.environ.get(
-    "SECRET_KEY", "sps-arcade-dev-secret-key-change-in-production"
-)
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-fallback-key")
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
