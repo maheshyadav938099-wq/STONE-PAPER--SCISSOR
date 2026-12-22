@@ -2,7 +2,7 @@
 
 A web-based **Stone, Paper, Scissors** game built with Python (Flask), HTML, CSS, and JavaScript. It supports both **Vs CPU** matches (with selectable difficulty levels and high-streak tracking) and local 2-player **Vs Friend** duels with persistent sessions.
 
-# Features
+## Features
 
 - **Game Modes**
   - **Best of 3** (First to 2 wins)
